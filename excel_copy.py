@@ -25,10 +25,16 @@ fTyp = [("","xls"),("","xlsx")]
 fTyp_conf = [("","ini")]
 iDir = os.path.abspath(os.getcwd())
 
+# Excelの列名を生成するメソッド
+def excel_column_name(n):
+    name = ""
+    while n > 0:
+        n, r = divmod(n - 1, 26)
+        name = chr(65 + r) + name
+    return name
+
 # 列数表示用リスト
-clumn_list = ['A','B','C','D','E','F','G','H','I','J','K','L','M','N','O','P','Q','R','S',\
-              'T','U','V','W','X','Y','Z','AA','AB','AC','AD','AE','AF','AG','AH','AI','AJ','AK',\
-              'AL','AM','AN','AO','AP','AQ','AR','AS','AT','AU','AV','AW','AX','AY','AZ']
+clumn_list = [excel_column_name(i) for i in range(1, 16385)]
 
 try:
 
@@ -52,6 +58,12 @@ try:
     set_col = config['DST']['Set_Col']
     cal_val = config['PROC']['Cal_Val']
     add_val = config['PROC']['Add_Val']
+    prec_result,Precision = try_parse(config['PROC']['Precision'])
+    if prec_result:
+        Precision = int(Precision)
+    else:
+        tkinter.messagebox.showinfo('Excelデータコピープログラム','四捨五入した後の小数点以下の桁数が数値ではありません。\n処理を終了します。')
+        exit()    
 
     # 列名が正しく入力されているか確認
     clumn_list.index(src_diff_col)
@@ -60,16 +72,19 @@ try:
     clumn_list.index(set_col)
 
 except ValueError:
-    tkinter.messagebox.showinfo('Excelデータコピープログラム','列番号の取得に失敗しました。\nA～AZまでの値を入力してください。')
+    tkinter.messagebox.showinfo('Excelデータコピープログラム','列番号が正しく入力されていません。\n処理を終了します。')
     exit()
+except Exception as e:
+    tkinter.messagebox.showinfo('Excelデータコピープログラム','設定ファイルの読み込みに失敗しました。\n処理を終了します。')
 
 msg = ('以下の設定でExcelコピーを実行します。\nよろしいですか？' \
-       '\n\n値を取得したいファイルの比較する列：' + src_diff_col +
-       '\n値を取得したいファイルの取得する列：' + get_col +
-       '\n値を書き込みたいファイルの比較する列：' + dst_diff_col +
-       '\n値を書き込みたいファイルの書き込みをする列：' + set_col +
-       '\n取得した値を四則演算する場合の計算設定：' + cal_val +
-       '\n取得した値に追記する文字列：' + add_val +
+       f'\n\n値を取得したいファイルの比較する列：{src_diff_col}'
+       f'\n値を取得したいファイルの取得する列：{get_col}'
+       f'\n値を書き込みたいファイルの比較する列：{dst_diff_col}'
+       f'\n値を書き込みたいファイルの書き込みをする列：{set_col}'
+       f'\n取得した値を四則演算する場合の計算設定：{cal_val}'
+       f'\n取得した値に追記する文字列：{add_val}'
+       f'\n取得した値を四捨五入した後の少数点以下の桁数：{str(Precision)}'
        '\n\n ※データの書き込みは指定した列を上書きするので注意してください。'
 )
 result = tkinter.messagebox.askyesno('Excelデータコピープログラム',msg)
@@ -85,7 +100,6 @@ src_path = tkinter.filedialog.askopenfilename(filetypes = fTyp,initialdir = iDir
 if len(src_path) == 0:
     tkinter.messagebox.showinfo('Excelデータコピープログラム','コピー元ファイルが指定されていません。\n処理を終了します。')
     exit()
-
 
 # コピー先ファイルパスの取得
 tkinter.messagebox.showinfo('Excelデータコピープログラム','データを書き込みたいExcelファイルを選択してください')
@@ -159,27 +173,7 @@ try:
                             else:
                                 cal_val_Echk = True
                                 
-                            sc_val = round(sc_val,1)
-
-                            # リードタイム計算を加工　.0は非表示0.5以下はすべて0.5に切り上げ
-                            if ".0" in str(sc_val):
-                                sc_val = str(sc_val).replace(".0","")
-                            elif ".9" in str(sc_val):
-                                sc_val = str(round(sc_val,0)).replace(".0","")
-                            elif ".8" in str(sc_val):
-                                sc_val = str(round(sc_val,0)).replace(".0","")
-                            elif ".7" in str(sc_val):
-                                sc_val = str(round(sc_val,0)).replace(".0","")
-                            elif ".6" in str(sc_val):
-                                sc_val = str(round(sc_val,0)).replace(".0","")
-                            elif ".4" in str(sc_val):
-                                sc_val = str(sc_val).replace(".4",".5")
-                            elif ".3" in str(sc_val):
-                                sc_val = str(sc_val).replace(".3",".5")
-                            elif ".2" in str(sc_val):
-                                sc_val = str(sc_val).replace(".2",".5")
-                            elif ".1" in str(sc_val):
-                                sc_val = str(sc_val).replace(".1",".5")
+                            sc_val = round(sc_val,Precision)
                         else:
                             sc_val = get_list[s_cnt]
 
